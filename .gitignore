@@ -1,0 +1,3 @@
+# local machine data & session metadata - never upload
+baselines/
+.zcode/
