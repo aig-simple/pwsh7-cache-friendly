@@ -1,9 +1,9 @@
 # verify-cache.ps1 - pwsh7 cache-friendliness self-check (ASCII only, CL-safe)
-# v1.2.0
-# v1.2.0: $report is [ordered] -> stable -Json key order (CL-tested: allowed);
+# 0.3.0
+# 0.3.0: $report is [ordered] -> stable -Json key order (CL-tested: allowed);
 # new fields pwshOnPath / pwshInstalls / timingTarget (install enumeration,
 # zero-spawn versions via VersionInfo); PATH-vs-timing-target mismatch warns.
-# v1.1.1: StartupProfileData-* detection accepts FILE or DIRECTORY form (some
+# 0.2.1: StartupProfileData-* detection accepts FILE or DIRECTORY form (some
 # 7.x builds write files, not dirs); -Json early-exit fills languageMode and
 # modulesLoaded.
 # Works on Windows PowerShell 5.1 and PowerShell 7+; degrades gracefully under

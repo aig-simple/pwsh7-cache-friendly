@@ -39,13 +39,10 @@ pwsh -NoProfile -File <skill目录>\scripts\verify-cache.ps1 -Json  # 单行 JSO
 
 ## 版本管理
 
-### v0.1.0 — 2026-11-30 首个公开版本（GitHub 私有仓库）
+### 0.3.0 — 2026-11-30 ROADMAP 阶段 1：pwsh7 适配修正 + 首次公开发布
 
-- **版本方案变更**：项目版本自本版起采用 **0.x.x**（以 SKILL.md frontmatter `version` 字段为准）；此前 v1.0.0–v1.2.0 为本地开发迭代号（脚本头部保留该迭代记录，不回改），公开版本从 0.1.0 起步
-- 内容基线 = 本地 v1.2.0：三层缓存规则 A–G + `verify-cache.ps1` v1.2.0 + `measure-supplements.ps1` + ROADMAP 阶段 0/1 完成
+- 首次公开发布（GitHub 私有仓库）；版本号自此采用 **0.x.x**（SemVer，以 SKILL.md frontmatter `version` 为准；历史版本按时间顺序保序重编号）
 - 本机度量数据（`baselines/`）与本地会话元数据（`.zcode/`）不入库（.gitignore）
-
-### v1.2.0 — 2026-11-30 ROADMAP 阶段 1：pwsh7 适配修正
 
 **修复**
 - `-Json` 键序漂移（ROADMAP 0.2 #6）：`$report` 改 `[ordered]`——两轮基线键序程序化比对一致（16 字段定义序）；`[ordered]` 在 CL 下的可用性先行实测通过（自约束法）
@@ -60,7 +57,7 @@ pwsh -NoProfile -File <skill目录>\scripts\verify-cache.ps1 -Json  # 单行 JSO
 - README 功能一览补全（measure-supplements / baselines / ROADMAP / README 自身）
 - "7-preview 与 stable 共享缓存"注记按实测纪律**撤回**：本机单安装（阶段 0 地面真值核查），无本机证据的断言不进 SKILL.md；多机器场景由 `pwshInstalls` 检测覆盖
 
-### v1.1.1 — 2026-11-29 ROADMAP 阶段 0：基线实测落盘
+### 0.2.1 — 2026-11-29 ROADMAP 阶段 0：基线实测落盘
 
 **修复（先复现再修，证据见 `baselines/` 与 ROADMAP 0.2）**
 - `StartupProfileData-*` 检测：`-Directory` → `-Force`——本机该实体为**文件**形态，旧判定恒误报"未生成"（复现：旧检查 count=0 / 新检查 count=2）
@@ -75,7 +72,7 @@ pwsh -NoProfile -File <skill目录>\scripts\verify-cache.ps1 -Json  # 单行 JSO
 - `-NoProfile` spawn 中位 185–200ms（三轮），与文献值 150–250ms 吻合；本机默认 vs `-NoProfile` 差值 ≈0（无 profile）
 - 环境事实修正：本机**仅一份** pwsh 7.6.10（MSI）——注册表与 WindowsApps 交叉核实无 7-preview / Store 别名，此前只读探测的"三份并存"为误判；harness（cmd.exe）PATH 不含 pwsh，裸 `pwsh` 不可用，须绝对路径调用（SKILL.md 规则 A 已回写）
 
-### v1.1.0 — 2026-11-29 专家级强化（可用性/稳定性/容错性/性能）
+### 0.2.0 — 2026-11-29 专家级强化（可用性/稳定性/容错性/性能）
 
 **容错性**
 - 脚本全面 CL 化：移除 `[guid]::NewGuid()` 等 .NET 类型方法，改 `Get-Random` 探针名——在 ConstrainedLanguage lockdown 下可降级报告而非崩溃（此前会在其核心诊断场景中失效）
@@ -99,7 +96,7 @@ pwsh -NoProfile -File <skill目录>\scripts\verify-cache.ps1 -Json  # 单行 JSO
 - 分析缓存**延迟落盘**：预热后需存活约 5 秒再检查/退出
 - 可写性探针位置：父目录（非缓存文件内部）
 
-### v1.0.0 — 2026-11-29 初版
+### 0.1.0 — 2026-11-29 初版
 
 - 三层缓存模型与规则 A–G 初稿
 - `verify-cache.ps1` v1：缓存存在性/可写性/冷热启动计时/LanguageMode/已加载模块检查
