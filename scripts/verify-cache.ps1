@@ -50,8 +50,8 @@ try {
     $installs = @()
     foreach ($exe in @($stableExe, $previewExe)) {
         if (Test-Path $exe -PathType Leaf) {
-            # ProductVersion embeds a git SHA ("7.6.10 SHA: ...+...") -> keep the
-            # leading version token only
+            # ProductVersion embeds a git SHA ("<version> SHA: ...+...") -> keep
+            # the leading version token only
             $ver = ((Get-Item $exe -Force).VersionInfo.ProductVersion).Split(' ')[0]
             $installs += ('{0}@{1}' -f $ver, $exe)
         }

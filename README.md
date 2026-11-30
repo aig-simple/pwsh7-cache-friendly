@@ -39,10 +39,19 @@ pwsh -NoProfile -File <skill目录>\scripts\verify-cache.ps1 -Json  # 单行 JSO
 
 ## 版本管理
 
+### 0.3.1 — 2026-11-30 补丁版：键序漂移彻底清除 + 文档一致性
+
+版本校验（0.3.0 自检）后执行的补丁版，延续 0.x.x SemVer。
+
+**修复**
+- `scripts/measure-supplements.ps1` `-Json` 键序漂移（与 0.3.0 在 verify-cache.ps1 修复的 ROADMAP #6 同源）：`$R` 改 `[ordered]`，3 次重跑键序逐字节一致（修前 3 次各不相同，已复现留证）
+- `ROADMAP.md` 阶段 1 末尾重复的"验收（原定）"行删除
+- 部署脚本（gitignored）API 路径与 remote 对齐；入库文档中的本机环境与账号细节已做泛化处理
+
 ### 0.3.0 — 2026-11-30 ROADMAP 阶段 1：pwsh7 适配修正 + 首次公开发布
 
-- 首次公开发布（GitHub 私有仓库）；版本号自此采用 **0.x.x**（SemVer，以 SKILL.md frontmatter `version` 为准；历史版本按时间顺序保序重编号）
-- 本机度量数据（`baselines/`）与本地会话元数据（`.zcode/`）不入库（.gitignore）
+- 首次公开发布；版本号自此采用 **0.x.x**（SemVer，以 SKILL.md frontmatter `version` 为准；历史版本按时间顺序保序重编号）
+- 本机度量数据（`baselines/`）与本地会话元数据（`.zcode/`）不入库（.gitignore）；入库内容不含本机环境细节与账号信息
 
 **修复**
 - `-Json` 键序漂移（ROADMAP 0.2 #6）：`$report` 改 `[ordered]`——两轮基线键序程序化比对一致（16 字段定义序）；`[ordered]` 在 CL 下的可用性先行实测通过（自约束法）
@@ -60,7 +69,7 @@ pwsh -NoProfile -File <skill目录>\scripts\verify-cache.ps1 -Json  # 单行 JSO
 ### 0.2.1 — 2026-11-29 ROADMAP 阶段 0：基线实测落盘
 
 **修复（先复现再修，证据见 `baselines/` 与 ROADMAP 0.2）**
-- `StartupProfileData-*` 检测：`-Directory` → `-Force`——本机该实体为**文件**形态，旧判定恒误报"未生成"（复现：旧检查 count=0 / 新检查 count=2）
+- `StartupProfileData-*` 检测：`-Directory` → `-Force`——实测该实体可为**文件**形态，旧判定恒误报"未生成"（复现：旧检查 count=0 / 新检查 count=2）
 - `-Json` 早退路径（LOCALAPPDATA 守卫）补填可填字段（languageMode / modulesLoaded）——经核实字段集因 `$report` 预初始化本已完整，ROADMAP 0.2 #2 描述已相应修正
 - 新增发现（阶段 1 处理）：`$report` 为普通哈希表，`-Json` 输出**键序逐次漂移**（3 次基线键序各不相同），违反本 skill 自身规则 E——应改 `[ordered]`
 
@@ -68,9 +77,9 @@ pwsh -NoProfile -File <skill目录>\scripts\verify-cache.ps1 -Json  # 单行 JSO
 - `scripts/measure-supplements.ps1`：补测三组数据（默认 vs `-NoProfile` spawn 差值、双版本对比、pwsh.exe PATH 解析）
 - `baselines/`：verify 基线 ×3 + 补测 JSON + `baselines/README.md` 说明（"改配置→重跑→落盘"数据落点）
 
-**实测回写（2026-11-29，Win10 LTSC 21H2 + pwsh 7.6.10）**
-- `-NoProfile` spawn 中位 185–200ms（三轮），与文献值 150–250ms 吻合；本机默认 vs `-NoProfile` 差值 ≈0（无 profile）
-- 环境事实修正：本机**仅一份** pwsh 7.6.10（MSI）——注册表与 WindowsApps 交叉核实无 7-preview / Store 别名，此前只读探测的"三份并存"为误判；harness（cmd.exe）PATH 不含 pwsh，裸 `pwsh` 不可用，须绝对路径调用（SKILL.md 规则 A 已回写）
+**实测回写（2026-11-29，Windows + pwsh 7.x；具体环境数据见本地 baselines/，不入库）**
+- `-NoProfile` spawn 中位 185–200ms（三轮），与文献值 150–250ms 吻合；默认 vs `-NoProfile` 差值 ≈0（无 profile 的机器）
+- 环境事实修正：注册表与 WindowsApps 交叉核实无 7-preview / Store 别名，此前只读探测的"多份并存"为误判；部分 harness（cmd.exe）PATH 不含 pwsh，裸 `pwsh` 不可用，须绝对路径调用（SKILL.md 规则 A 已回写）
 
 ### 0.2.0 — 2026-11-29 专家级强化（可用性/稳定性/容错性/性能）
 
@@ -100,4 +109,4 @@ pwsh -NoProfile -File <skill目录>\scripts\verify-cache.ps1 -Json  # 单行 JSO
 
 - 三层缓存模型与规则 A–G 初稿
 - `verify-cache.ps1` v1：缓存存在性/可写性/冷热启动计时/LanguageMode/已加载模块检查
-- 实机验证（Windows 10 LTSC 21H2 + pwsh 7.6.10）发现缓存路径与文件形态误设，当版回写修正
+- 实机验证（Windows + pwsh 7.x）发现缓存路径与文件形态误设，当版回写修正

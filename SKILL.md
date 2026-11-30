@@ -1,6 +1,6 @@
 ---
 name: pwsh7-cache-friendly
-version: 0.3.0
+version: 0.3.1
 description: >
   pwsh7 缓存友好调用规范：提高 agent 环境（ZCode/DSH）中使用 PowerShell 7 时的缓存命中率，
   覆盖三层缓存——pwsh7 进程冷启动缓存（ModuleAnalysisCache/JIT/ConstrainedLanguage 策略探测）、
@@ -32,7 +32,7 @@ description: >
   ```
   原因：不加载 profile（消除用户环境差异与启动耗时）、无 logo、无交互等待。需要 profile 里的东西时**显式 dot-source 具体文件**，不要依赖隐式加载。
 
-量化参考：典型桌面机上一次 `-NoProfile` 冷 spawn 约 150–250ms——**本机实测（Windows 10 LTSC 21H2 + pwsh 7.6.10，2026-11-29，基线 `baselines/baseline-2026-11-29.json`）：中位 185–200ms、首启 193–223ms**，三轮重跑波动 ±4%，与文献值吻合；3 条独立 spawn 就是约 0.6s 纯启动税，**合并调用是零成本拿回的最大杠杆**。本机"默认加载 profile"与 `-NoProfile` 差值 ≈0（本机无 profile 文件；有 profile 的机器差值取决于 profile 内容）。**ZCode 实测注意**：harness Bash 工具（cmd.exe）PATH 不含 pwsh，裸 `pwsh` 直接报"不是内部或外部命令"——一次性进程须用绝对路径（如 `"C:\Program Files\PowerShell\7\pwsh.exe"`）。ZCode 场景的合并形态：在**一次** Bash 工具调用里用单个 pwsh 进程跑多条语句（分号/管道连接），而不是每条语句起一个 pwsh。
+量化参考：典型桌面机上一次 `-NoProfile` 冷 spawn 约 150–250ms（文献值）；实测基线（2026-11-29，详见 `baselines/`，本机数据不入库）：中位 185–200ms、首启 193–223ms，三轮重跑波动 ±4%，与文献值吻合；3 条独立 spawn 就是约 0.6s 纯启动税，**合并调用是零成本拿回的最大杠杆**。"默认加载 profile"与 `-NoProfile` 差值在无 profile 的机器上 ≈0（有 profile 的机器差值取决于 profile 内容）。**ZCode 注意**：部分 harness 的 Bash 工具（cmd.exe）PATH 不含 pwsh，裸 `pwsh` 可能报"不是内部或外部命令"——一次性进程须用 pwsh 安装目录的绝对路径。ZCode 场景的合并形态：在**一次** Bash 工具调用里用单个 pwsh 进程跑多条语句（分号/管道连接），而不是每条语句起一个 pwsh。
 
 ## 规则 B：ModuleAnalysisCache 保活（L1）
 
@@ -84,7 +84,7 @@ LLM 前缀缓存对"字节级相同的前缀"才命中；同时确定性输出�
 
 前缀缓存按"逐字节相同的前缀"命中。harness 层（system prompt/工具 schema）你改不了，但调用层能做到：
 - **同一任务族用同一命令形状**：相同的参数顺序、相同的引用风格、相同的脚本路径。同形状的调用在会话历史里形成稳定模式，模型也更容易生成同形状的后续调用。
-- **别把易变值注入命令文本**：`# generated 2026-11-29` 这类注释、随机临时文件名，会让"逻辑相同"的两次调用产生不同 args——不破坏前缀缓存（历史是追加的），但破坏模型复用与自我一致性，还浪费 token。
+- **别把易变值注入命令文本**：类似 `# generated <日期>` 的注释、随机临时文件名，会让"逻辑相同"的两次调用产生不同 args——不破坏前缀缓存（历史是追加的），但破坏模型复用与自我一致性，还浪费 token。
 - **大输出落在会话尾部**，控制体积（见规则 E 限幅）：token 少 = 缓存回报高、成本低。
 - 工具结果里的状态标记（`[exit code: N]`）保持 harness 默认格式，不要自定义变体。
 
@@ -111,5 +111,5 @@ LLM 前缀缓存对"字节级相同的前缀"才命中；同时确定性输出�
 
 跑 `scripts/verify-cache.ps1`（路径以本 skill 目录为基准；pwsh7 下执行，5.1 亦可运行——计时节会自动改为探测 pwsh7 可执行文件）检查：缓存文件存在性、父目录可写、冷/热启动中位耗时、当前 LanguageMode、pwsh 安装枚举/PATH 解析/计时目标、会话已加载模块。加 `-Json` 参数输出单行 JSON 供 agent 程序化解析。改完配置后重跑对比，对比基线存于 `baselines/`（说明见 `baselines/README.md`）。
 
-- **ConstrainedLanguage 环境实测**：系统级 lockdown（AppLocker 或系统环境变量 `__PSLockdownPolicy`）下 pwsh 会进入 CL——注意**进程级设置该变量不生效**（本机 5.1/7.6 实测均维持 FullLanguage），但**会话内自约束生效**：`$ExecutionContext.SessionState.LanguageMode='ConstrainedLanguage'`（7.6 实测）。本脚本 CL 安全已**端到端实测**（0.3.0）：自约束后整脚本照常输出完整 JSON（result OK / exit 0），CL 安全从"构造保证"升级为"实测保证"；该自约束手法亦可验证其他脚本的 CL 安全性。全文零 CL 禁用构造（`[ordered]`、`VersionInfo` 属性访问均经 CL 实测允许）。
+- **ConstrainedLanguage 环境实测**：系统级 lockdown（AppLocker / WDAC 或系统环境变量 `__PSLockdownPolicy`）下 pwsh 会进入 CL——注意**进程级设置该变量不生效**（实测 5.1/7.x 均维持 FullLanguage），但**会话内自约束生效**：`$ExecutionContext.SessionState.LanguageMode='ConstrainedLanguage'`（pwsh 7 实测）。本脚本 CL 安全已**端到端实测**（0.3.0）：自约束后整脚本照常输出完整 JSON（result OK / exit 0），CL 安全从"构造保证"升级为"实测保证"；该自约束手法亦可验证其他脚本的 CL 安全性。全文零 CL 禁用构造（`[ordered]`、`VersionInfo` 属性访问均经 CL 实测允许）。
 - agent 读到 WARNINGS 时按 L1→L2 顺序排查（先查运行令牌/权限，再查会话形态），**不要用放宽沙箱来"修"警告**。

@@ -1,5 +1,5 @@
 # measure-supplements.ps1 - ROADMAP phase-0 step 0.3 supplementary measurements
-# 0.2.1 (2026-11-29, born at project version 0.2.1). ASCII only. Companion to verify-cache.ps1.
+# 0.3.1 (born at 0.2.1, 2026-11-29; key order fixed 2026-11-30). ASCII only. Companion to verify-cache.ps1.
 # Measures: (1) default(profile) vs -NoProfile spawn delta; (2) 7 stable vs
 # 7-preview spawn; (3) pwsh.exe PATH resolution (Get-Command + where.exe order
 # + known install paths). Timing targets are resolved by ABSOLUTE path so this
@@ -15,7 +15,7 @@ param(
     [int]$Runs = 5
 )
 
-$R = @{
+$R = [ordered]@{
     measuredBy      = ''
     resolution      = $null
     stableSpawn     = $null
