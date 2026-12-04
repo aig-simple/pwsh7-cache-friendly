@@ -1,5 +1,5 @@
 # measure-supplements.ps1 - ROADMAP phase-0 step 0.3 supplementary measurements
-# 0.3.1 (born at 0.2.1, 2026-11-29; key order fixed 2026-11-30). ASCII only. Companion to verify-cache.ps1.
+# 0.3.2 (born at 0.2.1, 2026-11-29; key order fixed 2026-11-30; nested maps ordered 2026-12-01). ASCII only. Companion to verify-cache.ps1.
 # Measures: (1) default(profile) vs -NoProfile spawn delta; (2) 7 stable vs
 # 7-preview spawn; (3) pwsh.exe PATH resolution (Get-Command + where.exe order
 # + known install paths). Timing targets are resolved by ABSOLUTE path so this
@@ -68,7 +68,7 @@ function Get-SpawnStats([string]$exe, [switch]$loadProfile) {
         $times += [int]$t.TotalMilliseconds
     }
     $sorted = $times | Sort-Object
-    return @{
+    return [ordered]@{
         first  = $times[0]
         median = $sorted[([int](($Runs - 1) / 2))]
         all    = ($times -join ',')
@@ -77,7 +77,7 @@ function Get-SpawnStats([string]$exe, [switch]$loadProfile) {
 
 $R.measuredBy = ('{0} {1} @ {2}' -f $PSVersionTable.PSVersion.ToString(), $PSVersionTable.PSEdition, $PSHOME)
 
-$R.resolution = @{
+$R.resolution = [ordered]@{
     getCommand     = $cmdResolved
     whereOrder     = $whereOrder
     stableExists   = (Test-Path $stable -PathType Leaf)

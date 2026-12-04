@@ -31,13 +31,36 @@
 pwsh7-cache-friendly
 
 # 运行自检
-pwsh -NoProfile -File <skill目录>\scripts\verify-cache.ps1        # 人类可读报告，exit 0=OK / 1=WARNINGS
-pwsh -NoProfile -File <skill目录>\scripts\verify-cache.ps1 -Json  # 单行 JSON（agent 解析用）
+pwsh -NoProfile -File <skill目录>\scripts\verify-cache.ps1             # 人类可读报告，exit 0=OK / 1=WARNINGS
+pwsh -NoProfile -File <skill目录>\scripts\verify-cache.ps1 -Json       # 单行 JSON（agent 解析用）
+pwsh -NoProfile -File <skill目录>\scripts\verify-cache.ps1 -NoTiming   # 仅缓存检查（快路径）
+pwsh -NoProfile -File <skill目录>\scripts\verify-cache.ps1 -Runs 5     # 自定义 spawn 采样数（1-20）
+pwsh -NoProfile -File <skill目录>\scripts\verify-cache.ps1 -Json -SaveTo <path>  # JSON 落盘
 ```
 
 兼容性：Windows PowerShell 5.1 与 PowerShell 7+ 均可运行；纯 ASCII（GBK 代码页安全）；**ConstrainedLanguage 安全**（零 CL 禁用构造，lockdown 下降级报告不崩溃）。
 
 ## 版本管理
+
+### 0.3.2 — 2026-12-01 补丁版：稳定性 / 可控性 / 容错性 / 性能四维加固
+
+规划先行：以 0.3.1 版本校验的实测发现为依据（culture 漂移、嵌套键序、版本头滞后、计时不可控），P0 + P1 一次落地，全量测试 13 项通过后做版本对比。
+
+**稳定性（P0）**
+- `verify-cache.ps1` 版本头对齐 0.3.2；人类可读报告的字节数去掉 `-f 'N0'` 千分位（de-DE 实测曾显示 `26.830`）——输出 culture 无关
+- `measure-supplements.ps1` 内嵌 `resolution` / spawn 哈希表改 `[ordered]`——0.3.1 只修了顶层，本版全层级键序稳定（3 次重跑比对一致）
+- `pwsh` PATH 解析在 5.1 分支复用 1b 的探测结果，去掉重复 `Get-Command`
+
+**可控性（P1）**
+- `verify-cache.ps1` 新增 `-SaveTo <path>`（JSON 落盘，父目录检查 + 失败降级为告警且单行输出）、`-NoTiming`（纯缓存快路径）、`-Runs N`（1–20，默认 3；中位数按样本数计算）
+- 退出码语义明确进脚本头：0=OK / 1=WARNINGS（`-SaveTo` 失败亦归此类）
+
+**容错性**
+- 5.1 执行策略提示进脚本头（`-ExecutionPolicy Bypass`）；LOCALAPPDATA 早退路径统一走 `Write-Report`，`-SaveTo` 在早退路径同样可用
+- 验证：CL 自约束完整 JSON、5.1 完整 16 字段、空 LOCALAPPDATA 早退、SaveTo 坏路径降级、参数范围校验——全部实测通过
+
+**性能**
+- `-NoTiming` 实测 450ms vs 完整调用 1124ms（约 60% 提速），高频缓存诊断场景可省去 3 次 spawn
 
 ### 0.3.1 — 2026-11-30 补丁版：键序漂移彻底清除 + 文档一致性
 
