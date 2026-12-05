@@ -1,5 +1,7 @@
-# measure-supplements.ps1 - ROADMAP phase-0 step 0.3 supplementary measurements
-# 0.3.2 (born at 0.2.1, 2026-11-29; key order fixed 2026-11-30; nested maps ordered 2026-12-01). ASCII only. Companion to verify-cache.ps1.
+# measure-supplements.ps1 - doc/roadmap.md phase-0 step 0.3 supplementary measurements
+# 0.3.3 (born at 0.2.1, 2026-11-29; key order fixed 2026-11-30; nested maps ordered 2026-12-01; roadmap renamed doc/roadmap.md). ASCII only. Companion to verify-cache.ps1.
+# NOTE: runtime output (spawn resolution / install paths) contains THIS machine
+# paths - do not paste tool output into public docs; keep it local.
 # Measures: (1) default(profile) vs -NoProfile spawn delta; (2) 7 stable vs
 # 7-preview spawn; (3) pwsh.exe PATH resolution (Get-Command + where.exe order
 # + known install paths). Timing targets are resolved by ABSOLUTE path so this
@@ -101,7 +103,7 @@ if ($Json) {
     exit 0
 }
 
-Write-Host '=== measure-supplements (ROADMAP phase-0 step 0.3) ==='
+Write-Host '=== measure-supplements (doc/roadmap.md phase-0 step 0.3) ==='
 Write-Host ('measured by   : {0}' -f $R.measuredBy)
 Write-Host ''
 Write-Host '=== 3(3). pwsh.exe resolution ==='

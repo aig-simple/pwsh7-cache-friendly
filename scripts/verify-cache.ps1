@@ -1,6 +1,10 @@
 # verify-cache.ps1 - pwsh7 cache-friendliness self-check (ASCII only, CL-safe)
 # 0.3.2
+# 0.3.3: SKILL.md slimmed into bootstrap; references/ carries measured detail
 # 0.3.2: -SaveTo / -NoTiming / -Runs params (controllability + fast path);
+# NOTE: runtime output (pwshOnPath / pwshInstalls / cacheFile) contains THIS
+# machine paths - do not paste tool output into public docs; keep it local
+# (baselines/ or the session log only).
 # culture-invariant size output; reuse PATH probe; distinct exit codes.
 # 0.3.1: $report is [ordered] -> stable -Json key order (CL-tested: allowed);
 # new fields pwshOnPath / pwshInstalls / timingTarget (install enumeration,

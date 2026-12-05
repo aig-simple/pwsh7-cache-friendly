@@ -1,9 +1,10 @@
-# ROADMAP — pwsh7-cache-friendly 发展路线
+# 发展路线 — pwsh7-cache-friendly（doc/roadmap.md）
 
 面向 agent 环境（ZCode / DSH）的 pwsh7 缓存友好调用规范，后续演进路线。
 以适配 **pwsh 7.x 为主**；Windows PowerShell 5.1 降级为"可运行但不扩展"。
 
-- 基线版本：0.3.2（2026-12-01，阶段 1 后补丁：稳定性/可控性/容错性/性能四维加固）
+- 基线版本：0.3.3（2026-12-05，阶段 1 后补丁：文本拆层 + 输出确定性对照实验）
+- 本文件为项目规划文档；README 聚焦功能与效果，版本更新记录见 `doc/changelog.md`
 - 现状探测日期：2026-11-29（只读探测 + SKILL.md 既有实测记录）
 - 度量重心：**L1 优先，L3 探索性**
 
@@ -25,7 +26,7 @@
 | 2 | P0 | ~~字段集与正常路径不一致~~ **2026-11-29 实测修正**：字段集因 `$report` 预初始化本已完整；真实差距是早退路径未填可填字段（languageMode / modulesLoaded） | **已修复（0.2.1）**：早退路径补填两字段，前后 JSON 对照见阶段 0 执行记录 |
 | 3 | P1 | ~~多份 pwsh 并存~~ **前提被否证（2026-11-29 地面真值核查）**：注册表 `InstalledVersions` 单记录、WindowsApps 为空——只读探测误判。真发现：**部分 harness（cmd.exe）PATH 不含 pwsh，裸 `pwsh` 不可用**；教训：只读探测结论须经 dir/注册表交叉验证 | PATH 事实已回写规则 A；**枚举已实现（0.3.0，2026-11-30）**：`pwshInstalls`（VersionInfo 零 spawn）/`timingTarget`/`pwshOnPath` + 不一致告警 |
 | 4 | P1 | 部分机器无任何 profile 文件 → 规则 A"消除 profile 差异与启动耗时"在该环境不构成差异源 | **已关闭（2026-11-30）**：差值实测 ≈0（-8ms，噪声内）；"视机器而定"标注已由阶段 0 规则 A 回写覆盖（量化参考段注明"有 profile 的机器差值取决于 profile 内容"） |
-| 5 | P2 | SKILL.md frontmatter 无 version 字段（版本只在 README）；README 组成表漏 README.md 自身 | **已完成（0.3.0，2026-11-30）**：frontmatter `version: 0.3.0`；README 功能一览补全（measure-supplements / baselines / ROADMAP / README 自身） |
+| 5 | P2 | SKILL.md frontmatter 无 version 字段（版本只在 README）；README 组成表漏 README.md 自身 | **已完成（0.3.0，2026-11-30）**：frontmatter `version: 0.3.0`；README 功能一览补全（measure-supplements / baselines / doc/roadmap / README 自身） |
 | 6 | P2 | **新增（2026-11-29 实测）**：`$report` 为普通哈希表，`-Json` 输出**键序逐次漂移**（3 次基线键序各不相同）——违反本 skill 自身规则 E 的输出确定性，且阻碍基线 diff | **已修复（0.3.0，2026-11-30）**：`[ordered]`；CL 下 `[ordered]` 允许性先行实测通过；两轮基线键序程序化比对一致 |
 
 ### 0.3 环境事实存档（探测日期 2026-11-29）
@@ -86,6 +87,8 @@
 **0.3.1 补丁（2026-11-30）**：版本校验发现 `$R`（measure-supplements.ps1）仍为普通哈希表、键序漂移（与 #6 同源）——已改 `[ordered]` 并 3 次重跑比对一致；本文件末尾重复的"验收（原定）"行删除。入库文档中的本机环境细节已泛化处理。
 
 **0.3.2 补丁（2026-12-01）**：以 0.3.1 实测发现为依据做四维加固——P0（版本头对齐、culture 无关字节输出、嵌套键序有序、PATH 探测复用）+ P1（`-SaveTo` / `-NoTiming` / `-Runs` / 退出码语义）。全量测试 13 项通过（JSON / CL / 5.1 / 早退 / 键序 / 参数 / ASCII / 沙箱）；`-NoTiming` 快路径实测约 60% 提速。阶段 3 的 `-SaveTo` 与"改配置→重跑→落盘"节奏部分落地；基线对比告警与 L3 实验设计仍属阶段 3 未完成项。
+
+**0.3.3 补丁（2026-12-05）**：发散规划后的 A3 + C3 落地——A3 将 SKILL.md 瘦身为稳定 bootstrap，四篇细节移入 `references/`（本文件阶段 2 的 references/ 部分提前完成）；C3 新增 `measure-determinism.ps1` 与确定性对照实验，首次为规则 E/F 提供定量证据（显式 JSON 字节稳定、单时间戳即破坏一致性）。诚实边界：默认表格输出本机未复现漂移，仍标注待多机复核。阶段 3 的 L3 配对实验设计（路线 C1）仍未完成；本版未触及平台层（AGENTS.md / preset / plugin）与探针 TTL 缓存（路线 A1/A2）。
 
 ### 阶段 2（P2）：examples/ 与 references/ 分层
 
