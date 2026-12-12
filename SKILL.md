@@ -1,6 +1,6 @@
 ---
 name: pwsh7-cache-friendly
-version: 0.3.3
+version: 0.3.4
 description: >
   pwsh7 缓存友好调用规范：提高 agent 环境（ZCode/DSH）中使用 PowerShell 7 时的缓存命中率，
   覆盖三层缓存——pwsh7 进程冷启动缓存（ModuleAnalysisCache/JIT/ConstrainedLanguage 策略探测）、
@@ -26,6 +26,7 @@ description: >
 - **优先持久 pwsh 会话**，而不是每条命令新起进程——策略探测、模块导入、编码前导只在持久会话里发生一次。
   - DSH：优先 `@deepseek-ai/dsh-tool-pwsh-persistent`；ZCode：同一任务多条命令合并进一次 Bash 工具调用内的一个 pwsh 进程（见规则 D）。
 - **一次性进程**统一用最小确定形态：`pwsh -NoLogo -NoProfile -NonInteractive -Command "<命令>"`；需要 profile 内容时显式 dot-source，不依赖隐式加载。
+  - **profiling 专用形态** `pwsh -NoProfileLoadTime`（7.6+，实测接受）：计时 profile 加载、绕过慢 profile，与 `-NoProfile` 组合使用；本机无 profile 时两者同效。
 - 冷启动量级参考与本机实测见 `references/l1-cache-mechanics.md`。
 
 ## 规则 B：ModuleAnalysisCache 保活（L1）
@@ -49,7 +50,7 @@ description: >
 
 ## 规则 E：输出确定性（L3 的核心）
 
-- **编码**：会话首设一次 `[Console]::OutputEncoding` / `$OutputEncoding` 为 UTF8。
+- **编码**：会话首设一次 `[Console]::OutputEncoding` / `$OutputEncoding` 为 UTF8；7.7+ 可用 `PSApplicationOutputEncoding` 覆盖原生命令输出编码（本机 7.6.10 实测不存在，`verify-cache.ps1` 的 `psAppEncodingSupported` 门控）。
 - **Culture**：FullLanguage 下设 `InvariantCulture`；CL 下用 `Get-Date -Format`、先 `[math]::Round` 再输出字符串，禁用依赖区域的 `-f 'N2'`。
 - **不依赖隐式顺序**：显式 `Sort-Object`；哈希表遍历 `GetEnumerator() | Sort-Object Name`。
 - **禁止易变值进入输出**：时间戳、随机 GUID、机器特定路径——不输出或格式化成稳定表示。
@@ -84,6 +85,7 @@ description: >
 | 超长内联 `-Command` | 难复用、形状漂移 | `param` 化 .ps1 + `-File` |
 | 无 Sort 依赖隐式顺序 | 输出不稳定 | 显式 `Sort-Object` |
 | 依赖默认表格格式输出 | 列宽随控制台缓冲漂移 | `ConvertTo-Json -Compress` / `Export-Csv` |
+| 把 GUID/随机数当熵源输出（v7 GUID 同样可预测） | 模型不敢复用 | 固定种子生成或格式化成稳定表示（`New-Guid` 的 v7 变体是时间基） |
 | 不关 Write-Progress | 进度渲染开销 + 捕获噪声 | 会话首 `$ProgressPreference='SilentlyContinue'` |
 
 ## 验证

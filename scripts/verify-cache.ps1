@@ -1,6 +1,11 @@
 # verify-cache.ps1 - pwsh7 cache-friendliness self-check (ASCII only, CL-safe)
 # 0.3.2
 # 0.3.3: SKILL.md slimmed into bootstrap; references/ carries measured detail
+# 0.3.4: startupProfile section 2b path fixed (was Microsoft\PowerShell; the
+#        Windows\PowerShell location is the measured 7.6.10 write target, so
+#        the old path silently missed every JIT profile); version capability
+#        probes added (noProfileLoadTimeSupported / psAppEncodingSupported);
+#        ThreadJob removal note in references; tests added (0.3.4)
 # 0.3.2: -SaveTo / -NoTiming / -Runs params (controllability + fast path);
 # NOTE: runtime output (pwshOnPath / pwshInstalls / cacheFile) contains THIS
 # machine paths - do not paste tool output into public docs; keep it local
@@ -36,6 +41,8 @@ $report = [ordered]@{
     edition              = ''
     psVersion            = ''
     languageMode         = ''
+    noProfileLoadTimeSupported = $false
+    psAppEncodingSupported     = $false
     pwshOnPath           = ''
     pwshInstalls         = ''
     timingTarget         = ''
@@ -186,6 +193,17 @@ $report.edition = $PSVersionTable.PSEdition
 $report.psVersion = ('{0}' -f $PSVersionTable.PSVersion)
 $report.languageMode = ('{0}' -f $ExecutionContext.SessionState.LanguageMode)
 
+# --- 1d. version capability probes (upstream 7.7 features on older hosts) ---
+# Version-gated on purpose: feature detection would cost one nested spawn per
+# probe. Gates anchored on measured evidence (7.6.10: -NoProfileLoadTime
+# accepted, PSApplicationOutputEncoding absent) + upstream 7.7 changelog.
+try {
+    $report.noProfileLoadTimeSupported = ([version]$PSVersionTable.PSVersion -ge [version]'7.6.0')
+    $report.psAppEncodingSupported     = ([version]$PSVersionTable.PSVersion -ge [version]'7.7.0')
+} catch {
+    Add-Warn ('version probe failed: ' + $_.Exception.Message)
+}
+
 # --- 2. ModuleAnalysisCache: a single FILE, shared with Windows PowerShell 5.1 ---
 $cacheFile = Join-Path $env:LOCALAPPDATA 'Microsoft\Windows\PowerShell\ModuleAnalysisCache'
 $report.cacheFile = $cacheFile
@@ -211,7 +229,10 @@ try {
 $report.cacheParentWritable = $parentOk
 
 # --- 2b. pwsh7 startup profile data (JIT optimization) - informational ---
-$profileRoot = Join-Path $env:LOCALAPPDATA 'Microsoft\PowerShell'
+# JIT profiles live under Microsoft\Windows\PowerShell on Windows 7.x
+# (measured 7.6.10: StartupProfileData-Interactive / -NonInteractive);
+# previous Microsoft\PowerShell path silently missed them (fixed in 0.3.4).
+$profileRoot = Join-Path $env:LOCALAPPDATA 'Microsoft\Windows\PowerShell'
 $sp = Get-ChildItem $profileRoot -Force -Filter 'StartupProfileData-*' -ErrorAction SilentlyContinue
 if ($sp) { $report.startupProfile = ($sp | ForEach-Object { $_.Name }) -join ',' }
 

@@ -15,6 +15,7 @@
 
 - 文献参考：典型桌面机一次 `-NoProfile` 冷 spawn 约 150–250ms。
 - 本机实测（2026-11-29，三轮重跑）：中位 185–200ms、首启 193–223ms，波动 ±4%；与文献值吻合。
+- 本机实测（2026-12-11，**7.6.10**）：warm spawn 中位 **209.9ms**（3 连测，`-NoLogo -NoProfile`）——与 11-29 读数持平，无版本回归；冷 spawn 中位 211.4ms。
 - 结论：3 条独立 spawn ≈0.6s 纯启动税；合并调用是零成本拿回的最大杠杆。
 - 单次一次性进程的完整自检实测约 1.1s（其中 3 次 spawn 计时占约 0.6s）；`-NoTiming` 快路径约 0.48s（含约 0.18s 进程冷启动）。
 
@@ -47,3 +48,12 @@
 - 自检脚本：`scripts/verify-cache.ps1`（`-Json` / `-NoTiming` / `-Runs N` / `-SaveTo <path>`）。
 - "改配置 → 重跑 → 落盘"节奏的度量数据存于本地 `baselines/`（gitignore，不入库）；说明见 `baselines/README.md`。
 - agent 读到 WARNINGS 时按 L1→L2 顺序排查（先查运行令牌/权限，再查会话形态），不要用放宽沙箱来"修"警告。
+
+## 7. 稳定性专题：持久会话工具箱（2026-12-11 上游学习）
+
+- **ThreadJob 模块移除**：7.6.0-preview 起 ThreadJob 不再是 pwsh 内置（上游 changelog）。持久会话里做轻量并行不要用 `Start-ThreadJob`——改用 `Start-Job`（重但稳）、`ForEach-Object -Parallel`（7.0+，或 Runspaces），避免在会话里留 Job 句柄。
+- **RunspaceBase.Pulse 竞态**（PR #28633，open，2026-12-10）：`Pulse` 竞态可致宿主元进程终止，旧构建上长驻 runspace 并发 pulse 有崩溃风险。**工程对策**：持久会话内串行化 pipeline 工作；把并行任务交给外部进程/任务队列，而不是在长驻 runspace 里堆并发 runspace。该修复落地后应复核本段措辞。
+- **Update Notification 特性移除**（#28242，7.6.8+7.7）：不再有更新通知后台噪音，无需为它写规避逻辑。
+- **PATH 处理修复**（#28091/#28108，7.6.7）：MSIX/全局工具安装器的 PATH 修饰更健壮——PATH 探测一次复用（verify-cache.ps1 已如此）不受影响。
+- **CL 属性赋值保护**（#28206/#28207，7.7-rc）：ConstrainedLanguage 下对非核心类型 NoteProperty 赋值的保护增强——升级 7.7 后复查 `cl-policy-matrix.md` 措辞。
+- **版本升级提示**：本机 7.6.10，LTS 分支最新 7.6.11；preview 分支 7.7.1（2026-12-08，.NET 11）。升级是 L1 层的外部变量：升级后重跑 `verify-cache.ps1`，ModuleAnalysisCache 形态不变（5.1 共用文件），但 `StartupProfileData-*` 与 `PSApplicationOutputEncoding` 等新形态需重新观测。
