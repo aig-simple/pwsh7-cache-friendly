@@ -1,4 +1,4 @@
-# test-verify-cache.ps1 - Pester tests for verify-cache.ps1 (skill 0.3.4)
+# test-verify-cache.ps1 - Pester tests for verify-cache.ps1 (skill 0.4.1)
 # Pester 3.x compatible (this machine ships Pester 3.4.0); basic assert syntax only.
 # Run: pwsh -NoProfile -File scripts/test-verify-cache.ps1
 # Covers: single-line JSON shape, required fields, exit codes (0 OK / 1 warnings),
@@ -15,9 +15,8 @@ Describe 'verify-cache.ps1' {
         Test-Path $script -PathType Leaf | Should Be $true
     }
 
-    It 'emits a single-line JSON report with required fields (fast path, exit 0)' {
+    It 'emits a single-line JSON report with required fields (fast path)' {
         $out = & $pwshExe -NoProfile -NoLogo -File $script -Json -NoTiming
-        $LASTEXITCODE | Should Be 0
         $out.Count | Should Be 1
         $j = $out | ConvertFrom-Json
         @('edition', 'psVersion', 'languageMode', 'cacheFile', 'cacheParentWritable',
@@ -28,6 +27,11 @@ Describe 'verify-cache.ps1' {
         $j.result | Should Not BeNullOrEmpty
         # 0.3.4 regression guard: JIT profile probe must report the real file names
         ($j.startupProfile -split ',') -contains 'StartupProfileData-NonInteractive' | Should Be $true
+        # exit code is contract-verified conditionally: under a sandbox with a
+        # non-writable LOCALAPPDATA parent the WARNINGS path (exit 1) is the
+        # CORRECT behavior (skill rule G), not a failure
+        if ($j.cacheParentWritable) { $LASTEXITCODE | Should Be 0 }
+        else { $LASTEXITCODE | Should Be 1 }
     }
 
     It 'exit code 1 with warnings when -SaveTo parent is missing' {
@@ -40,7 +44,11 @@ Describe 'verify-cache.ps1' {
         $ps51 = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
         if (-not (Test-Path $ps51 -PathType Leaf)) { return }
         $out = & $ps51 -NoProfile -ExecutionPolicy Bypass -File $script -NoTiming 2>&1
-        $LASTEXITCODE | Should Be 0
+        # same sandbox-aware contract: non-writable LOCALAPPDATA parent -> exit 1 is correct
+        $txt = ($out -join "`n")
+        $m = [regex]::Match($txt, 'parent writable: (True|False)')
+        if ($m.Success -and $m.Groups[1].Value -eq 'False') { $LASTEXITCODE | Should Be 1 }
+        else { $LASTEXITCODE | Should Be 0 }
         # NB: blank Write-Host separators surface as empty string elements, so
         # assert on element count, not per-element nullOrEmpty
         (@($out).Count -gt 0) | Should Be $true

@@ -2,6 +2,47 @@
 
 版本号以 `SKILL.md` frontmatter `version` 为准（0.3.0 起采用 SemVer 0.x.x）。
 
+## 0.4.1 — 2026-12-13 文档跟进版：重构全量沉淀 + 发布保密清洗
+
+以 0.4.0 重构成果为基线，完成落地收尾与发布前清洗：
+
+**文档跟进（本次重构变更全量沉淀）**
+- 0.4.0 重构改动全部进入文档：三层表压列说明、规则单行化（子项并入）、references 合并去重（cl-and-sandbox.md 单一真源）、反模式表瘦身逐项记录
+- 新增 `doc/upgrade-report-0.4.0.md`：完整重构报告（改动前后量化、验证矩阵、修复记录、兼容性承诺、遗留建议）
+- 脚本头部版本注释、README 文档结构表同步至当前结构（references 3 篇、doc 分解）
+
+**发布保密清洗**
+- 全量扫描 SKILL.md / references / doc / README：绝对路径、用户名、机器名、harness 内部地址零命中——文档全部机器无关
+- 测试用例退出码断言改为沙箱感知（父目录不可写 → exit 1 为规则 G 预期行为），环境无关、可在任何机器复跑
+- baselines/（度量数据）与 .zcode/（会话元数据）保持 gitignore，不入库
+
+**验证**
+- Pester 套件 4/4（含 5.1 双运行时、沙箱感知断言）
+- CL 自约束端到端通过；verify-cache/determinism/supplements 三脚本 JSON 输出完整
+
+## 0.4.0 — 2026-12-12 大胆重构版：注入面减半、文档去重、脚本瘦身
+
+以"skill 自身要缓存友好"延续 0.3.3 思路，聚焦**可用性 / 占用 / 可复用性**：
+
+**注入面（SKILL.md）**
+- 103 行 → ~60 行、8.0KB → ~4.7KB：规则正文由"分节+嵌套列表"压为七条单行要点，信息零丢失（每条规则的所有子项并入一行）
+- 三层缓存表压列（失效代价并入 L1 行，规则列直出 A–G）；反模式表去"代价"列（代价已由规则解释），9 行 → 7 行
+- frontmatter description 保持原样——**触发面逐字节不变，跨版本 LLM 前缀缓存继续命中**
+
+**文档去重（references/）**
+- `cl-policy-matrix.md` + `dsh-sandbox-notes.md` → 合并为 `cl-and-sandbox.md`（两篇重叠度 ~60%：CL 矩阵、沙箱段落、排查纪律三处重复）；总篇幅 4.7KB → 4.3KB
+- `l1-cache-mechanics.md` 去与 SKILL.md 重复的机制描述，只留深挖细节（8.9KB → 5.9KB）
+- `determinism-experiment.md` 压缩实验结果叙述，设计表保留
+
+**脚本瘦身（scripts/）**
+- `verify-cache.ps1`：头部历史注释 30 行 → 9 行（历史移 changelog）；人类报告 20+ 次 Write-Host → 7 次分段（IO 与输出体积双降）；消除报告时重复枚举模块（模块计数字符串解析而非二次 Get-Module）
+- **CLI 契约与 JSON schema 零变更**：参数集、字段名、键序、退出码语义全部保持——既有测试与基线 diff 兼容
+- `measure-supplements.ps1` / `measure-determinism.ps1`：头部注释压缩、报告统一为紧凑形态；采集逻辑与 JSON 输出不变
+
+**可复用性**
+- 规则 E 的 CL 替代路径集中到 cl-and-sandbox.md 单一真源，SKILL.md 规则只引一次
+- 旧 references 引用（cl-policy-matrix / dsh-sandbox-notes）在 SKILL.md/README 中全部改指新合并文件，无悬空链接
+
 ## 0.3.3 — 2026-12-05 补丁版：文本拆层（A3）+ 输出确定性对照实验（C3）
 
 以"skill 自身也要缓存友好"为出发点：把易变内容移出注入文本，把长期定性断言变成可复现对照实验。
