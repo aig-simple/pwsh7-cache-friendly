@@ -1,6 +1,6 @@
 ---
 name: pwsh7-cache-friendly
-version: 0.4.1
+version: 0.4.0
 description: >
   pwsh7 缓存友好调用规范：提高 agent 环境（ZCode/DSH）中使用 PowerShell 7 的缓存命中率，
   覆盖三层缓存——pwsh7 进程冷启动缓存（ModuleAnalysisCache/JIT/ConstrainedLanguage 策略探测）、

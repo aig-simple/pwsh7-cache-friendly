@@ -1,4 +1,4 @@
-# test-verify-cache.ps1 - Pester tests for verify-cache.ps1 (skill 0.4.1)
+# test-verify-cache.ps1 - Pester tests for verify-cache.ps1 (skill 0.4.0)
 # Pester 3.x compatible (this machine ships Pester 3.4.0); basic assert syntax only.
 # Run: pwsh -NoProfile -File scripts/test-verify-cache.ps1
 # Covers: single-line JSON shape, required fields, exit codes (0 OK / 1 warnings),
